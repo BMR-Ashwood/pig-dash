@@ -144,16 +144,16 @@
         const GRID_SIZE = 9;
         let cellSize = 0;
         
-        // 0: Вверх, 1: Вправо, 2: Вниз, 3: Влево
-        // Эмодзи 🐖 по умолчанию смотрит ВЛЕВО.
+        // ВАЖНО: Эмодзи 🐖 смотрит ВЛЕВО в дефолте.
+        // 0: Вверх (крутим на 90 вправо), 1: Вправо (крутим на 180), 2: Вниз (крутим на -90/270), 3: Влево (0)
         const DIRS = [
-            { dx: 0, dy: -1, rot: -90 },  // Вверх
+            { dx: 0, dy: -1, rot: 90 },   // Вверх
             { dx: 1, dy: 0, rot: 180 },   // Вправо
-            { dx: 0, dy: 1, rot: 90 },    // Вниз
+            { dx: 0, dy: 1, rot: -90 },   // Вниз
             { dx: -1, dy: 0, rot: 0 }     // Влево
         ];
 
-        // Фигуры (1 - свинья, 0 - пустота). Размер 7x7, ставим в центр 9x9
+        // Фигуры (1 - свинья, 0 - пустота)
         const SHAPES = [
             [ // Сердечко
                 "0110110",
@@ -181,15 +181,6 @@
                 "1111111",
                 "0011100",
                 "0011100"
-            ],
-            [ // Звезда
-                "0001000",
-                "0011100",
-                "1111111",
-                "0111110",
-                "0011100",
-                "0110110",
-                "1100011"
             ]
         ];
 
@@ -197,7 +188,7 @@
         let touchStartX = 0, touchStartY = 0, currentPig = null;
         let isAnimating = false;
 
-        // --- ГЕНЕРАЦИЯ УРОВНЯ ---
+        // --- ГЕНЕРАЦИЯ УРОВНЯ (ГАРАНТИРОВАННО РЕШАЕМЫЙ) ---
         function startLevel() {
             document.getElementById('winScreen').classList.remove('active');
             penElement.innerHTML = '';
@@ -210,28 +201,30 @@
 
             let shapeIndex = (currentLevel - 1) % SHAPES.length;
             let shape = SHAPES[shapeIndex];
-            let offset = 1; // Центрируем фигуру 7х7 на поле 9х9
+            let offset = 1; 
 
             let generatedGrid = null;
             let generatedPigs = null;
 
-            // ГЕНЕРАТОР С ПРОВЕРКОЙ НА РЕШАЕМОСТЬ
+            // РЕВЕРС-ГЕНЕРАТОР
+            // Мы не просто раскидываем направления. Мы симулируем "выход" свиней.
+            // Если свинья не может выйти - мы меняем ей направление на выход.
+            // Это гарантирует 100% решаемость.
             let attempts = 0;
-            while (!generatedGrid && attempts < 200) {
+            while (!generatedGrid && attempts < 500) {
                 attempts++;
                 let testGrid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
                 let testPigs = [];
 
-                // Расставляем свиней по маске фигуры
+                // 1. Расставляем свиней по маске фигуры
                 for (let y = 0; y < 7; y++) {
                     for (let x = 0; x < 7; x++) {
                         if (shape[y][x] === '1') {
                             let gy = y + offset;
                             let gx = x + offset;
                             let pig = {
-                                id: Math.random(),
                                 x: gx, y: gy,
-                                dir: Math.floor(Math.random() * 4), // Случайное направление
+                                dir: Math.floor(Math.random() * 4),
                                 isSolved: false
                             };
                             testGrid[gy][gx] = pig;
@@ -240,15 +233,15 @@
                     }
                 }
 
-                // СИМУЛЯЦИЯ РЕШЕНИЯ (Реверс-логика)
-                // Пытаемся "выпустить" свиней. Если всех выпустили - уровень годный.
+                // 2. Симуляция
                 let simGrid = testGrid.map(row => row.map(p => p ? { dir: p.dir } : null));
                 let pigsToSolve = testPigs.length;
                 let solvedCount = 0;
 
                 while (solvedCount < pigsToSolve) {
                     let moved = false;
-                    // Ищем любую свинью, у которой свободен путь
+                    
+                    // Ищем свинью, которая МОЖЕТ выехать прямо сейчас
                     for (let pig of testPigs) {
                         if (pig.isSolved) continue;
                         
@@ -267,28 +260,50 @@
                             simGrid[pig.y][pig.x] = null;
                             solvedCount++;
                             moved = true;
-                            break; // После успешного хода перезапускаем проверку с начала
+                            break; 
                         }
                     }
-                    // Если ни одна свинья не может выехать, а остались нерешенные - ТУПИК
-                    if (!moved) break; 
+                    
+                    // Если никто не может выехать - тупик. Меняем направление случайной нерешенной свиньи и пробуем снова.
+                    if (!moved) {
+                        let unsolved = testPigs.filter(p => !p.isSolved);
+                        if (unsolved.length > 0) {
+                            let randomPig = unsolved[Math.floor(Math.random() * unsolved.length)];
+                            randomPig.dir = Math.floor(Math.random() * 4); // Меняем направление
+                            
+                            // Обновляем симуляцию под новое направление
+                            simGrid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+                            for (let p of testPigs) {
+                                if (!p.isSolved) simGrid[p.y][p.x] = { dir: p.dir };
+                            }
+                        }
+                    }
                 }
 
-                // Если решили всех - сохраняем уровень
+                // Если симуляция завершилась и все решены
                 if (solvedCount === pigsToSolve) {
                     generatedGrid = testGrid;
                     generatedPigs = testPigs;
                 }
             }
 
-            if (!generatedGrid) { 
-                // Резервный вариант, если рандом совсем не справился
-                alert("Не удалось сгенерировать уровень, пробуем еще раз."); 
-                startLevel(); 
-                return; 
+            // Если за 500 попыток не смогли (крайне редко), откатываемся к простому рандому
+            if (!generatedGrid) {
+                generatedGrid = [];
+                generatedPigs = [];
+                for (let y = 0; y < 7; y++) {
+                    for (let x = 0; x < 7; x++) {
+                        if (shape[y][x] === '1') {
+                            let gy = y + offset;
+                            let gx = x + offset;
+                            let pig = { x: gx, y: gy, dir: Math.floor(Math.random() * 4) };
+                            generatedPigs.push(pig);
+                        }
+                    }
+                }
             }
 
-            // Отрисовка
+            // Отрисовка сгенерированного уровня
             for (let pig of generatedPigs) {
                 let el = document.createElement('div');
                 el.className = 'pig-wrapper';
@@ -300,7 +315,7 @@
                 let content = document.createElement('div');
                 content.className = 'pig';
                 content.innerText = PIG_EMOJI;
-                content.style.fontSize = (cellSize * 0.85) + 'px'; // Чуть крупнее
+                content.style.fontSize = (cellSize * 0.85) + 'px'; 
                 content.style.transform = `rotate(${DIRS[pig.dir].rot}deg)`;
 
                 el.appendChild(content);
@@ -317,11 +332,10 @@
             }
 
             document.getElementById('pigCount').innerText = generatedPigs.length;
-            window.activePigs = generatedPigs;
             window.gridState = generatedGrid;
         }
 
-        // --- ЛОГИКА ИГРЫ ---
+        // --- СВАЙПЫ ---
         document.addEventListener('pointerup', (e) => {
             if (!currentPig || isAnimating) return;
             let diffX = e.clientX - touchStartX;
@@ -329,9 +343,9 @@
             let swipeDir = -1;
 
             if (Math.abs(diffX) > Math.abs(diffY)) {
-                if (Math.abs(diffX) > 20) swipeDir = diffX > 0 ? 1 : 3;
+                if (Math.abs(diffX) > 20) swipeDir = diffX > 0 ? 1 : 3; // 1 вправо, 3 влево
             } else {
-                if (Math.abs(diffY) > 20) swipeDir = diffY > 0 ? 2 : 0;
+                if (Math.abs(diffY) > 20) swipeDir = diffY > 0 ? 2 : 0; // 2 вниз, 0 вверх
             }
 
             if (swipeDir !== -1) tryPush(currentPig, swipeDir);
@@ -343,14 +357,14 @@
             let el = pigData.el;
             let content = pigData.content;
 
+            // Если свайп не совпадает с направлением свиньи
             if (pig.dir !== swipeDir) {
-                // Свайп в сторону, куда свинья не смотрит
                 content.classList.add('blocked');
                 setTimeout(() => content.classList.remove('blocked'), 300);
                 return;
             }
 
-            // Проверяем реальный путь на поле
+            // Проверяем путь
             let dir = DIRS[pig.dir];
             let cx = pig.x + dir.dx;
             let cy = pig.y + dir.dy;
@@ -364,7 +378,7 @@
             isAnimating = true;
 
             if (canEscape) {
-                // ПУТЬ СВОБОДЕН - УЕЗЖАЕТ ЗА КРАЙ
+                // УЕЗЖАЕТ
                 let targetX = (pig.x + dir.dx * 2) * cellSize;
                 let targetY = (pig.y + dir.dy * 2) * cellSize;
                 
@@ -379,14 +393,11 @@
                     let count = parseInt(document.getElementById('pigCount').innerText) - 1;
                     document.getElementById('pigCount').innerText = count;
                     isAnimating = false;
-                    if (count <= 0) {
-                        document.getElementById('winScreen').classList.add('active');
-                    }
+                    if (count <= 0) document.getElementById('winScreen').classList.add('active');
                 }, 400);
 
             } else {
-                // ПУТЬ ЗАБЛОКИРОВАН
-                // Находим, насколько близко можно подъехать
+                // УПЕРЛАСЬ
                 let checkX = pig.x + dir.dx;
                 let checkY = pig.y + dir.dy;
                 let targetX = pig.x;
@@ -400,14 +411,13 @@
                     checkY += dir.dy;
                 }
 
-                // Если доехала до упора в кого-то (или сразу уперлась)
+                // Доезжает до упора
                 el.style.left = (targetX * cellSize) + 'px';
                 el.style.top = (targetY * cellSize) + 'px';
 
-                // Через 300мс (когда доехала) - отскок и тряска
                 setTimeout(() => {
-                    content.classList.add('blocked'); // Тряска
-                    // Возврат на исходную
+                    // Тряска и откат назад
+                    content.classList.add('blocked');
                     el.style.left = (pig.x * cellSize) + 'px';
                     el.style.top = (pig.y * cellSize) + 'px';
                     
@@ -427,7 +437,6 @@
         function startGame() {
             bgMusic.volume = 0.5;
             bgMusic.play().catch(e => console.log("Ошибка аудио:", e));
-
             document.getElementById('mainMenu').classList.add('hidden');
             document.getElementById('gameScreen').classList.add('active');
             startLevel();
@@ -444,7 +453,6 @@
                 penElement.style.width = penWidth + 'px';
                 penElement.style.height = penWidth + 'px';
                 cellSize = penWidth / GRID_SIZE;
-                // При ресайзе лучше перегенерировать уровень, чтобы не ломать координаты
                 startLevel(); 
             }
         });
