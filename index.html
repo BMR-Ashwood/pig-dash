@@ -8,7 +8,7 @@
         * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
         body {
             margin: 0; padding: 0;
-            background: #2c3e50; /* Ночной город */
+            background: #f4e8d1; /* Светлый фон ранчо */
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
@@ -19,28 +19,28 @@
         /* --- ГЛАВНОЕ МЕНЮ --- */
         #mainMenu {
             position: absolute; inset: 0;
-            background: #2c3e50; display: flex; flex-direction: column;
+            background: #f4e8d1; display: flex; flex-direction: column;
             align-items: center; justify-content: center; z-index: 50;
             transition: opacity 0.3s;
         }
         #mainMenu.hidden { opacity: 0; pointer-events: none; }
         .game-title {
-            font-size: 38px; font-weight: 900; color: #f1c40f;
-            text-shadow: 3px 3px 0 #000; margin-bottom: 10px; text-align: center;
+            font-size: 38px; font-weight: 900; color: #5c3a21;
+            text-shadow: 3px 3px 0 #fff; margin-bottom: 10px; text-align: center;
             line-height: 1.2;
         }
         .sub-title {
-            color: #ecf0f1; font-size: 18px; margin-bottom: 40px; text-align: center;
+            color: #8b5a2b; font-size: 18px; margin-bottom: 40px; text-align: center;
             font-style: italic;
         }
         .menu-btn {
-            background: #e74c3c; color: white; border: none;
+            background: #e76f51; color: white; border: none;
             padding: 15px 40px; font-size: 22px; font-weight: bold;
             border-radius: 30px; cursor: pointer;
-            box-shadow: 0 6px 0 #c0392b; transition: transform 0.1s;
+            box-shadow: 0 6px 0 #c14d32; transition: transform 0.1s;
             margin-bottom: 20px;
         }
-        .menu-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #c0392b; }
+        .menu-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #c14d32; }
 
         /* --- ИГРОВОЙ ЭКРАН --- */
         #gameScreen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; }
@@ -52,33 +52,27 @@
             pointer-events: none; z-index: 10;
         }
         .level-badge {
-            background: #ecf0f1; padding: 8px 20px; border-radius: 20px;
-            font-weight: bold; color: #2c3e50; box-shadow: 0 4px 0 #bdc3c7;
+            background: #fff; padding: 8px 20px; border-radius: 20px;
+            font-weight: bold; color: #5c3a21; box-shadow: 0 4px 0 #c49b6a;
             font-size: 16px; pointer-events: all; cursor: pointer;
         }
         .keys {
-            background: #ecf0f1; padding: 8px 20px; border-radius: 20px;
-            font-weight: bold; color: #e74c3c; box-shadow: 0 4px 0 #bdc3c7;
+            background: #fff; padding: 8px 20px; border-radius: 20px;
+            font-weight: bold; color: #e76f51; box-shadow: 0 4px 0 #c49b6a;
             font-size: 16px;
         }
 
-        /* --- ПАРКОВКА (Мечеть) --- */
+        /* --- ЗАГОН (Мечеть) --- */
         .pen {
             position: relative;
-            /* Асфальт с разметкой */
-            background: #34495e;
-            background-image: 
-                linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
-            background-size: 40px 40px; 
-            border: 12px solid #7f8c8d; /* Бетонный забор */
+            background: #a3c986; /* Трава */
+            border: 12px solid #8b5a2b; /* Деревянный забор */
             border-radius: 15px;
-            box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 10px 20px rgba(0,0,0,0.5);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.3), 0 10px 20px rgba(0,0,0,0.2);
             margin-top: 80px;
             overflow: hidden;
         }
         
-        /* Мусульманский полумесяц на воротах (декор) */
         .gate-icon {
             position: absolute;
             top: -30px;
@@ -87,9 +81,10 @@
             font-size: 30px;
             opacity: 0.8;
             pointer-events: none;
+            z-index: 0;
         }
 
-        /* Машина/Свинья */
+        /* Свинья */
         .pig {
             position: absolute;
             display: flex; align-items: center; justify-content: center;
@@ -103,8 +98,8 @@
         .pig-content {
             width: 100%; height: 100%;
             display: flex; align-items: center; justify-content: center;
-            font-size: 34px; 
-            filter: drop-shadow(0px 4px 3px rgba(0,0,0,0.6));
+            font-size: 32px; 
+            filter: drop-shadow(0px 3px 2px rgba(0,0,0,0.4));
             transition: transform 0.2s ease-out;
         }
 
@@ -124,12 +119,12 @@
             display: flex; gap: 30px; z-index: 10;
         }
         .tool-btn {
-            background: #ecf0f1; border: 4px solid #bdc3c7; border-radius: 20px;
+            background: #fff; border: 4px solid #e0d4c3; border-radius: 20px;
             padding: 12px; font-size: 28px; cursor: pointer;
-            box-shadow: 0 6px 0 #95a5a6; transition: transform 0.1s;
+            box-shadow: 0 6px 0 #c49b6a; transition: transform 0.1s;
             position: relative;
         }
-        .tool-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #95a5a6; }
+        .tool-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #c49b6a; }
         .tool-btn .count {
             position: absolute; top: -10px; right: -10px;
             background: #e63946; color: white; font-size: 14px; font-weight: bold;
@@ -139,13 +134,13 @@
 
         /* Модалка победы */
         .modal {
-            position: absolute; inset: 0; background: rgba(0,0,0,0.85);
+            position: absolute; inset: 0; background: rgba(0,0,0,0.7);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             color: white; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s;
         }
         .modal.active { opacity: 1; pointer-events: all; }
         .modal h1 { font-size: 36px; margin-bottom: 10px; text-align: center; color: #f1c40f;}
-        .modal p { font-size: 18px; margin-bottom: 30px; text-align: center; color: #ecf0f1;}
+        .modal p { font-size: 18px; margin-bottom: 30px; text-align: center; }
         .modal button {
             padding: 15px 40px; font-size: 22px; border-radius: 30px;
             border: none; background: #27ae60; color: white; font-weight: bold;
@@ -157,7 +152,7 @@
 
     <div id="mainMenu">
         <div class="game-title">🚗 ПРОБКА У МЕЧЕТИ</div>
-        <div class="sub-title">Свайпай, чтобы расчистить дорогу</div>
+        <div class="sub-title">Свайпай свиней в сторону их морды</div>
         <button class="menu-btn" onclick="startGame()">ПОЕХАЛИ</button>
     </div>
 
@@ -195,11 +190,12 @@
         
         let inventory = { shuffle: 3, bomb: 2 };
 
+        // Важно: 0 - вверх, 1 - вправо, 2 - вниз, 3 - влево
         const DIRS = [
-            { dx: 0, dy: -1, rot: 0 },   // Вверх
-            { dx: 1, dy: 0, rot: 90 },   // Вправо
-            { dx: 0, dy: 1, rot: 180 },  // Вниз
-            { dx: -1, dy: 0, rot: -90 }  // Влево
+            { dx: 0, dy: -1, rot: 0 },   
+            { dx: 1, dy: 0, rot: 90 },   
+            { dx: 0, dy: 1, rot: 180 },  
+            { dx: -1, dy: 0, rot: -90 }  
         ];
 
         const penElement = document.getElementById('gamePen');
@@ -222,6 +218,7 @@
             let diffX = e.clientX - touchStartX;
             let diffY = e.clientY - touchStartY;
             
+            // Определяем свайп
             if (Math.abs(diffX) > Math.abs(diffY)) {
                 if (Math.abs(diffX) > 20) {
                     let dirIdx = diffX > 0 ? 1 : 3; 
@@ -265,18 +262,21 @@
         // --- ГЕНЕРАЦИЯ УРОВНЯ ---
         function startLevel() {
             document.getElementById('winScreen').classList.remove('active');
-            penElement.innerHTML = '<div class="gate-icon">☪️</div>'; // Сохраняем иконку
+            penElement.innerHTML = '<div class="gate-icon">☪️</div>';
             grid = [];
             pigsLeft = 0;
             document.getElementById('levelDisplay').innerText = currentLevel;
 
-            gridSize = Math.min(6 + Math.floor(currentLevel / 3), 8);
+            // Размер сетки
+            gridSize = 6 + Math.floor(currentLevel / 3); 
+            if (gridSize > 8) gridSize = 8;
             
             let penWidth = Math.min(window.innerWidth * 0.95, 450);
             penElement.style.width = penWidth + 'px';
             penElement.style.height = penWidth + 'px';
             cellSize = penWidth / gridSize;
 
+            // Инициализация пустой сетки
             for (let y = 0; y < gridSize; y++) {
                 let row = [];
                 for (let x = 0; x < gridSize; x++) {
@@ -285,32 +285,32 @@
                 grid.push(row);
             }
 
-            // Забиваем всё поле
+            // ЗАПОЛНЯЕМ ВСЁ ПОЛЕ СВИНЬЯМИ
             for (let y = 0; y < gridSize; y++) {
                 for (let x = 0; x < gridSize; x++) {
+                    // Случайное направление для каждой свиньи
+                    let dirIdx = Math.floor(Math.random() * 4);
                     grid[y][x] = {
                         id: Math.random(),
-                        x: x, y: y, element: null, contentElement: null, rot: 0
+                        x: x, y: y, 
+                        dir: dirIdx, // Свинья смотрит в эту сторону и едет только туда
+                        element: null, 
+                        contentElement: null
                     };
                     pigsLeft++;
                 }
             }
 
-            // Очищаем края для старта
-            let cleared = 0;
-            while(cleared < gridSize) {
-                let ry = Math.floor(Math.random() * gridSize);
-                if (grid[ry][0]) { grid[ry][0] = null; pigsLeft--; cleared++; }
-                let ry2 = Math.floor(Math.random() * gridSize);
-                if (grid[ry2][gridSize-1]) { grid[ry2][gridSize-1] = null; pigsLeft--; cleared++; }
+            // ОЧИЩАЕМ КРАЯ (создаем выезды)
+            // Очищаем левый и правый боковые столбцы (чтобы можно было выехать)
+            for (let y = 0; y < gridSize; y++) {
+                if (grid[y][0]) { grid[y][0] = null; pigsLeft--; }
+                if (grid[y][gridSize-1]) { grid[y][gridSize-1] = null; pigsLeft--; }
             }
-            
-            cleared = 0;
-            while(cleared < 2) {
-                let rx = Math.floor(Math.random() * gridSize);
-                if (grid[0][rx]) { grid[0][rx] = null; pigsLeft--; cleared++; }
-                let rx2 = Math.floor(Math.random() * gridSize);
-                if (grid[gridSize-1][rx2]) { grid[gridSize-1][rx2] = null; pigsLeft--; cleared++; }
+            // Очищаем верхнюю и нижнюю строки
+            for (let x = 0; x < gridSize; x++) {
+                if (grid[0][x]) { grid[0][x] = null; pigsLeft--; }
+                if (grid[gridSize-1][x]) { grid[gridSize-1][x] = null; pigsLeft--; }
             }
 
             document.getElementById('pigCount').innerText = pigsLeft;
@@ -322,7 +322,6 @@
 
         // --- ОТРИСОВКА ---
         function renderGrid() {
-            // Очищаем всё, кроме иконки
             penElement.innerHTML = '<div class="gate-icon">☪️</div>';
             
             for (let y = 0; y < gridSize; y++) {
@@ -333,6 +332,7 @@
                     const el = document.createElement('div');
                     el.className = 'pig';
                     
+                    // Убираем отступы, чтобы свиньи были вплотную
                     el.style.width = cellSize + 'px';
                     el.style.height = cellSize + 'px';
                     el.style.left = (x * cellSize) + 'px';
@@ -341,7 +341,10 @@
                     const content = document.createElement('div');
                     content.className = 'pig-content';
                     content.innerText = PIG_EMOJI;
-                    content.style.fontSize = (cellSize * 0.9) + 'px'; 
+                    content.style.fontSize = (cellSize * 0.85) + 'px'; // Чуть уменьшили, чтобы не обрезались
+                    
+                    // Ставим строго по направлению свиньи
+                    content.style.transform = `rotate(${DIRS[pig.dir].rot}deg)`;
                     
                     el.appendChild(content);
                     el.addEventListener('pointerdown', (e) => handlePointerDown(e, pig, x, y));
@@ -358,18 +361,23 @@
             const pig = grid[startY][startX];
             if (!pig) return;
 
+            // Свинья едет ТОЛЬКО в сторону своей морды
+            if (pig.dir !== dirIdx) {
+                // Если свайп в другую сторону, просто трясем (нельзя)
+                pig.element.classList.add('blocked');
+                setTimeout(() => pig.element.classList.remove('blocked'), 300);
+                return;
+            }
+
             const dir = DIRS[dirIdx];
             
-            // Поворот
-            let targetRot = dir.rot;
-            pig.contentElement.style.transform = `rotate(${targetRot}deg)`;
-
             let endX = startX;
             let endY = startY;
             
             let checkX = startX + dir.dx;
             let checkY = startY + dir.dy;
 
+            // Ищем, куда доедет
             while (checkX >= 0 && checkX < gridSize && checkY >= 0 && checkY < gridSize) {
                 if (grid[checkY][checkX] !== null) break;
                 endX = checkX;
@@ -378,6 +386,7 @@
                 checkY += dir.dy;
             }
 
+            // Если не сдвинулась
             if (endX === startX && endY === startY) {
                 pig.element.classList.add('blocked');
                 setTimeout(() => pig.element.classList.remove('blocked'), 300);
@@ -387,7 +396,7 @@
             isAnimating = true;
             grid[startY][startX] = null;
             
-            // Проверка на выезд
+            // Проверка на выезд за пределы поля
             if (endX === 0 || endX === gridSize - 1 || endY === 0 || endY === gridSize - 1) {
                 let isEscaping = false;
                 if (dir.dx === 1 && endX === gridSize - 1) isEscaping = true;
@@ -415,6 +424,7 @@
                 }
             }
 
+            // Двигаем внутри поля
             grid[endY][endX] = pig;
             pig.x = endX;
             pig.y = endY;
@@ -484,6 +494,8 @@
                     if (index < allPigs.length) {
                         let p = allPigs[index++];
                         p.x = x; p.y = y;
+                        // Меняем направление при перемешивании
+                        p.dir = Math.floor(Math.random() * 4);
                         grid[y][x] = p;
                     }
                 }
