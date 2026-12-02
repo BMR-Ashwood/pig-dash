@@ -20,20 +20,17 @@
             position: absolute; inset: 0;
             background: #f4e8d1; display: flex; flex-direction: column;
             align-items: center; justify-content: center; z-index: 50;
-            transition: opacity 0.3s;
         }
         #mainMenu.hidden { opacity: 0; pointer-events: none; }
         .game-title {
             font-size: 38px; font-weight: 900; color: #5c3a21;
             text-shadow: 3px 3px 0 #fff; margin-bottom: 10px; text-align: center;
-            line-height: 1.2;
         }
         .menu-btn {
             background: #e76f51; color: white; border: none;
             padding: 15px 40px; font-size: 22px; font-weight: bold;
             border-radius: 30px; cursor: pointer;
-            box-shadow: 0 6px 0 #c14d32; transition: transform 0.1s;
-            margin-bottom: 20px;
+            box-shadow: 0 6px 0 #c14d32; margin-bottom: 20px;
         }
         .menu-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #c14d32; }
 
@@ -61,31 +58,25 @@
             background: #a3c986; 
             border: 10px solid #8b5a2b; 
             border-radius: 15px;
-            box-shadow: inset 0 0 30px rgba(0,0,0,0.3), 0 10px 20px rgba(0,0,0,0.2);
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.3);
             margin-top: 80px;
             overflow: hidden;
         }
 
-        .pig {
+        .pig-wrapper {
             position: absolute;
+            transition: left 0.3s ease-out, top 0.3s ease-out;
             display: flex; align-items: center; justify-content: center;
-            cursor: grab;
-            transition: left 0.25s ease-out, top 0.25s ease-out, transform 0.2s;
-            transform-origin: center center;
             z-index: 2;
         }
-        .pig:active { cursor: grabbing; }
 
-        .pig-content {
+        .pig {
             width: 100%; height: 100%;
             display: flex; align-items: center; justify-content: center;
-            font-size: 28px; 
-            filter: drop-shadow(0px 3px 2px rgba(0,0,0,0.3));
-            transition: transform 0.2s ease-out, filter 0.1s;
+            cursor: grab;
+            transition: transform 0.2s;
         }
-
-        /* Красная подсветка при неправильном свайпе */
-        .pig-content.error { filter: drop-shadow(0px 0px 8px red) brightness(1.2); }
+        .pig:active { cursor: grabbing; }
 
         .pig.blocked { animation: shake 0.3s; }
         @keyframes shake {
@@ -98,10 +89,7 @@
             position: absolute; bottom: 30px;
             z-index: 10;
         }
-        .jew-gif-container img {
-            height: 100px; 
-            border-radius: 15px;
-        }
+        .jew-gif-container img { height: 80px; border-radius: 15px; }
 
         .modal {
             position: absolute; inset: 0; background: rgba(0,0,0,0.7);
@@ -109,7 +97,7 @@
             color: white; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s;
         }
         .modal.active { opacity: 1; pointer-events: all; }
-        .modal h1 { font-size: 36px; margin-bottom: 10px; text-align: center; color: #f1c40f;}
+        .modal h1 { font-size: 36px; margin-bottom: 10px; color: #f1c40f;}
         .modal button {
             padding: 15px 40px; font-size: 22px; border-radius: 30px;
             border: none; background: #27ae60; color: white; font-weight: bold;
@@ -138,7 +126,7 @@
 
         <div class="jew-gif-container">
             <a href="https://www.gifki.org/cat-evrei-i-evrejskij-1284.htm">
-                <img src="https://www.gifki.org/data/media/1284/evrey-i-evreyskiy-animatsionnaya-kartinka-0030.gif" border="0" alt="evrey-i-evreyskiy-animatsionnaya-kartinka-0030" />
+                <img src="https://www.gifki.org/data/media/1284/evrey-i-evreyskiy-animatsionnaya-kartinka-0030.gif" border="0" />
             </a>
         </div>
     </div>
@@ -153,45 +141,288 @@
         const bgMusic = document.getElementById('bgMusic');
         
         let currentLevel = 1;
-        let gridSize = 9; 
+        const GRID_SIZE = 9;
         let cellSize = 0;
-        let grid = []; 
-        let pigsLeft = 0;
-        let isAnimating = false;
-
+        
         // 0: Вверх, 1: Вправо, 2: Вниз, 3: Влево
+        // Эмодзи 🐖 по умолчанию смотрит ВЛЕВО.
         const DIRS = [
-            { dx: 0, dy: -1, rot: 90 },   
-            { dx: 1, dy: 0, rot: 180 },   
-            { dx: 0, dy: 1, rot: -90 },   
-            { dx: -1, dy: 0, rot: 0 }     
+            { dx: 0, dy: -1, rot: -90 },  // Вверх
+            { dx: 1, dy: 0, rot: 180 },   // Вправо
+            { dx: 0, dy: 1, rot: 90 },    // Вниз
+            { dx: -1, dy: 0, rot: 0 }     // Влево
+        ];
+
+        // Фигуры (1 - свинья, 0 - пустота). Размер 7x7, ставим в центр 9x9
+        const SHAPES = [
+            [ // Сердечко
+                "0110110",
+                "1111111",
+                "1111111",
+                "1111111",
+                "0111110",
+                "0011100",
+                "0001000"
+            ],
+            [ // Буква Z
+                "1111111",
+                "1111111",
+                "0000110",
+                "0001100",
+                "0011000",
+                "1111111",
+                "1111111"
+            ],
+            [ // Крест
+                "0011100",
+                "0011100",
+                "1111111",
+                "1111111",
+                "1111111",
+                "0011100",
+                "0011100"
+            ],
+            [ // Звезда
+                "0001000",
+                "0011100",
+                "1111111",
+                "0111110",
+                "0011100",
+                "0110110",
+                "1100011"
+            ]
         ];
 
         const penElement = document.getElementById('gamePen');
         let touchStartX = 0, touchStartY = 0, currentPig = null;
+        let isAnimating = false;
 
-        function handlePointerDown(e, pig, x, y) {
-            if (isAnimating) return;
-            touchStartX = e.clientX;
-            touchStartY = e.clientY;
-            currentPig = { pig, x, y };
+        // --- ГЕНЕРАЦИЯ УРОВНЯ ---
+        function startLevel() {
+            document.getElementById('winScreen').classList.remove('active');
+            penElement.innerHTML = '';
+            document.getElementById('levelDisplay').innerText = currentLevel;
+
+            let penWidth = Math.min(window.innerWidth * 0.95, 450);
+            penElement.style.width = penWidth + 'px';
+            penElement.style.height = penWidth + 'px';
+            cellSize = penWidth / GRID_SIZE;
+
+            let shapeIndex = (currentLevel - 1) % SHAPES.length;
+            let shape = SHAPES[shapeIndex];
+            let offset = 1; // Центрируем фигуру 7х7 на поле 9х9
+
+            let generatedGrid = null;
+            let generatedPigs = null;
+
+            // ГЕНЕРАТОР С ПРОВЕРКОЙ НА РЕШАЕМОСТЬ
+            let attempts = 0;
+            while (!generatedGrid && attempts < 200) {
+                attempts++;
+                let testGrid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+                let testPigs = [];
+
+                // Расставляем свиней по маске фигуры
+                for (let y = 0; y < 7; y++) {
+                    for (let x = 0; x < 7; x++) {
+                        if (shape[y][x] === '1') {
+                            let gy = y + offset;
+                            let gx = x + offset;
+                            let pig = {
+                                id: Math.random(),
+                                x: gx, y: gy,
+                                dir: Math.floor(Math.random() * 4), // Случайное направление
+                                isSolved: false
+                            };
+                            testGrid[gy][gx] = pig;
+                            testPigs.push(pig);
+                        }
+                    }
+                }
+
+                // СИМУЛЯЦИЯ РЕШЕНИЯ (Реверс-логика)
+                // Пытаемся "выпустить" свиней. Если всех выпустили - уровень годный.
+                let simGrid = testGrid.map(row => row.map(p => p ? { dir: p.dir } : null));
+                let pigsToSolve = testPigs.length;
+                let solvedCount = 0;
+
+                while (solvedCount < pigsToSolve) {
+                    let moved = false;
+                    // Ищем любую свинью, у которой свободен путь
+                    for (let pig of testPigs) {
+                        if (pig.isSolved) continue;
+                        
+                        let dir = DIRS[pig.dir];
+                        let cx = pig.x + dir.dx;
+                        let cy = pig.y + dir.dy;
+                        let canEscape = true;
+
+                        while (cx >= 0 && cx < GRID_SIZE && cy >= 0 && cy < GRID_SIZE) {
+                            if (simGrid[cy][cx] !== null) { canEscape = false; break; }
+                            cx += dir.dx; cy += dir.dy;
+                        }
+
+                        if (canEscape) {
+                            pig.isSolved = true;
+                            simGrid[pig.y][pig.x] = null;
+                            solvedCount++;
+                            moved = true;
+                            break; // После успешного хода перезапускаем проверку с начала
+                        }
+                    }
+                    // Если ни одна свинья не может выехать, а остались нерешенные - ТУПИК
+                    if (!moved) break; 
+                }
+
+                // Если решили всех - сохраняем уровень
+                if (solvedCount === pigsToSolve) {
+                    generatedGrid = testGrid;
+                    generatedPigs = testPigs;
+                }
+            }
+
+            if (!generatedGrid) { 
+                // Резервный вариант, если рандом совсем не справился
+                alert("Не удалось сгенерировать уровень, пробуем еще раз."); 
+                startLevel(); 
+                return; 
+            }
+
+            // Отрисовка
+            for (let pig of generatedPigs) {
+                let el = document.createElement('div');
+                el.className = 'pig-wrapper';
+                el.style.width = cellSize + 'px';
+                el.style.height = cellSize + 'px';
+                el.style.left = (pig.x * cellSize) + 'px';
+                el.style.top = (pig.y * cellSize) + 'px';
+
+                let content = document.createElement('div');
+                content.className = 'pig';
+                content.innerText = PIG_EMOJI;
+                content.style.fontSize = (cellSize * 0.85) + 'px'; // Чуть крупнее
+                content.style.transform = `rotate(${DIRS[pig.dir].rot}deg)`;
+
+                el.appendChild(content);
+                
+                el.addEventListener('pointerdown', (e) => {
+                    if (isAnimating) return;
+                    touchStartX = e.clientX;
+                    touchStartY = e.clientY;
+                    currentPig = { pig, el, content };
+                });
+
+                pig.el = el;
+                penElement.appendChild(el);
+            }
+
+            document.getElementById('pigCount').innerText = generatedPigs.length;
+            window.activePigs = generatedPigs;
+            window.gridState = generatedGrid;
         }
 
-        function handlePointerUp(e) {
+        // --- ЛОГИКА ИГРЫ ---
+        document.addEventListener('pointerup', (e) => {
             if (!currentPig || isAnimating) return;
             let diffX = e.clientX - touchStartX;
             let diffY = e.clientY - touchStartY;
-            
-            // Определяем свайп
+            let swipeDir = -1;
+
             if (Math.abs(diffX) > Math.abs(diffY)) {
-                if (Math.abs(diffX) > 20) tryPush(currentPig.x, currentPig.y, diffX > 0 ? 1 : 3);
+                if (Math.abs(diffX) > 20) swipeDir = diffX > 0 ? 1 : 3;
             } else {
-                if (Math.abs(diffY) > 20) tryPush(currentPig.x, currentPig.y, diffY > 0 ? 2 : 0);
+                if (Math.abs(diffY) > 20) swipeDir = diffY > 0 ? 2 : 0;
             }
+
+            if (swipeDir !== -1) tryPush(currentPig, swipeDir);
             currentPig = null;
+        });
+
+        function tryPush(pigData, swipeDir) {
+            let pig = pigData.pig;
+            let el = pigData.el;
+            let content = pigData.content;
+
+            if (pig.dir !== swipeDir) {
+                // Свайп в сторону, куда свинья не смотрит
+                content.classList.add('blocked');
+                setTimeout(() => content.classList.remove('blocked'), 300);
+                return;
+            }
+
+            // Проверяем реальный путь на поле
+            let dir = DIRS[pig.dir];
+            let cx = pig.x + dir.dx;
+            let cy = pig.y + dir.dy;
+            let canEscape = true;
+
+            while (cx >= 0 && cx < GRID_SIZE && cy >= 0 && cy < GRID_SIZE) {
+                if (window.gridState[cy][cx] !== null) { canEscape = false; break; }
+                cx += dir.dx; cy += dir.dy;
+            }
+
+            isAnimating = true;
+
+            if (canEscape) {
+                // ПУТЬ СВОБОДЕН - УЕЗЖАЕТ ЗА КРАЙ
+                let targetX = (pig.x + dir.dx * 2) * cellSize;
+                let targetY = (pig.y + dir.dy * 2) * cellSize;
+                
+                el.style.transition = 'all 0.4s ease-in';
+                el.style.left = targetX + 'px';
+                el.style.top = targetY + 'px';
+                el.style.opacity = '0';
+
+                setTimeout(() => {
+                    el.remove();
+                    window.gridState[pig.y][pig.x] = null;
+                    let count = parseInt(document.getElementById('pigCount').innerText) - 1;
+                    document.getElementById('pigCount').innerText = count;
+                    isAnimating = false;
+                    if (count <= 0) {
+                        document.getElementById('winScreen').classList.add('active');
+                    }
+                }, 400);
+
+            } else {
+                // ПУТЬ ЗАБЛОКИРОВАН
+                // Находим, насколько близко можно подъехать
+                let checkX = pig.x + dir.dx;
+                let checkY = pig.y + dir.dy;
+                let targetX = pig.x;
+                let targetY = pig.y;
+
+                while (checkX >= 0 && checkX < GRID_SIZE && checkY >= 0 && checkY < GRID_SIZE) {
+                    if (window.gridState[checkY][checkX] !== null) break;
+                    targetX = checkX;
+                    targetY = checkY;
+                    checkX += dir.dx; 
+                    checkY += dir.dy;
+                }
+
+                // Если доехала до упора в кого-то (или сразу уперлась)
+                el.style.left = (targetX * cellSize) + 'px';
+                el.style.top = (targetY * cellSize) + 'px';
+
+                // Через 300мс (когда доехала) - отскок и тряска
+                setTimeout(() => {
+                    content.classList.add('blocked'); // Тряска
+                    // Возврат на исходную
+                    el.style.left = (pig.x * cellSize) + 'px';
+                    el.style.top = (pig.y * cellSize) + 'px';
+                    
+                    setTimeout(() => {
+                        content.classList.remove('blocked');
+                        isAnimating = false;
+                    }, 300);
+                }, 300);
+            }
         }
 
-        document.addEventListener('pointerup', handlePointerUp);
+        function nextLevel() { 
+            currentLevel++; 
+            startLevel(); 
+        }
 
         function startGame() {
             bgMusic.volume = 0.5;
@@ -207,211 +438,14 @@
             document.getElementById('gameScreen').classList.remove('active');
         }
 
-        // --- ГЕНЕРАЦИЯ УРОВНЯ (С ГАРАНТИЕЙ РЕШЕНИЯ) ---
-        function startLevel() {
-            document.getElementById('winScreen').classList.remove('active');
-            penElement.innerHTML = '';
-            grid = [];
-            pigsLeft = 0;
-            document.getElementById('levelDisplay').innerText = currentLevel;
-
-            gridSize = 9; 
-            
-            let penWidth = Math.min(window.innerWidth * 0.95, 450);
-            penElement.style.width = penWidth + 'px';
-            penElement.style.height = penWidth + 'px';
-            cellSize = penWidth / gridSize;
-
-            // 1. Инициализация пустой сетки
-            for (let y = 0; y < gridSize; y++) {
-                let row = [];
-                for (let x = 0; x < gridSize; x++) row.push(null);
-                grid.push(row);
-            }
-
-            // 2. Заполняем поле внутри рамки (оставляя пустой ровно 1 ряд по периметру для выезда)
-            // Заполняем "линиями". Берем случайную клетку у края, смотрим наружу, и ставим за ней свиней в линию.
-            let linesToCreate = 15; // Сколько "рядов" свиней создаем
-            
-            while(linesToCreate > 0) {
-                let side = Math.floor(Math.random() * 4); // 0-верх, 1-право, 2-низ, 3-лево
-                let startX, startY, dir;
-                let lineLength = Math.floor(Math.random() * 4) + 2; // Длина линии от 2 до 5 свиней
-
-                if (side === 0) { // Смотрим вверх (свиньи в колонке)
-                    startX = Math.floor(Math.random() * (gridSize - 2)) + 1;
-                    startY = gridSize - 2;
-                    dir = 0;
-                    for(let i=0; i<lineLength; i++) {
-                        if(startY - i > 0 && grid[startY-i][startX] === null) {
-                            grid[startY-i][startX] = { x: startX, y: startY-i, dir: 0 };
-                            pigsLeft++;
-                        }
-                    }
-                } else if (side === 1) { // Смотрим вправо (свиньи в строке)
-                    startX = 1;
-                    startY = Math.floor(Math.random() * (gridSize - 2)) + 1;
-                    dir = 1;
-                    for(let i=0; i<lineLength; i++) {
-                        if(startX + i < gridSize - 1 && grid[startY][startX+i] === null) {
-                            grid[startY][startX+i] = { x: startX+i, y: startY, dir: 1 };
-                            pigsLeft++;
-                        }
-                    }
-                } else if (side === 2) { // Смотрим вниз (свиньи в колонке)
-                    startX = Math.floor(Math.random() * (gridSize - 2)) + 1;
-                    startY = 1;
-                    dir = 2;
-                    for(let i=0; i<lineLength; i++) {
-                        if(startY + i < gridSize - 1 && grid[startY+i][startX] === null) {
-                            grid[startY+i][startX] = { x: startX, y: startY+i, dir: 2 };
-                            pigsLeft++;
-                        }
-                    }
-                } else { // Смотрим влево (свиньи в строке)
-                    startX = gridSize - 2;
-                    startY = Math.floor(Math.random() * (gridSize - 2)) + 1;
-                    dir = 3;
-                    for(let i=0; i<lineLength; i++) {
-                        if(startX - i > 0 && grid[startY][startX-i] === null) {
-                            grid[startY][startX-i] = { x: startX-i, y: startY, dir: 3 };
-                            pigsLeft++;
-                        }
-                    }
-                }
-                linesToCreate--;
-            }
-
-            // Добиваем оставшиеся пустые клетки в центре случайными свиньями (чтобы было плотно)
-            for (let y = 1; y < gridSize - 1; y++) {
-                for (let x = 1; x < gridSize - 1; x++) {
-                    if (grid[y][x] === null && Math.random() > 0.3) { // 30% шанс оставить пустое место
-                        let rDir = Math.floor(Math.random() * 4);
-                        grid[y][x] = { x, y, dir: rDir };
-                        pigsLeft++;
-                    }
-                }
-            }
-
-            document.getElementById('pigCount').innerText = pigsLeft;
-            renderGrid();
-        }
-
-        function renderGrid() {
-            penElement.innerHTML = '';
-            for (let y = 0; y < gridSize; y++) {
-                for (let x = 0; x < gridSize; x++) {
-                    const pig = grid[y][x];
-                    if (!pig) continue;
-
-                    const el = document.createElement('div');
-                    el.className = 'pig';
-                    el.style.width = cellSize + 'px';
-                    el.style.height = cellSize + 'px';
-                    el.style.left = (x * cellSize) + 'px';
-                    el.style.top = (y * cellSize) + 'px';
-                    
-                    const content = document.createElement('div');
-                    content.className = 'pig-content';
-                    content.innerText = PIG_EMOJI;
-                    content.style.fontSize = (cellSize * 0.75) + 'px'; 
-                    content.style.transform = `rotate(${DIRS[pig.dir].rot}deg)`;
-                    
-                    el.appendChild(content);
-                    el.addEventListener('pointerdown', (e) => handlePointerDown(e, pig, x, y));
-                    
-                    pig.element = el;
-                    pig.contentElement = content;
-                    penElement.appendChild(el);
-                }
-            }
-        }
-
-        function tryPush(startX, startY, dirIdx) {
-            const pig = grid[startY][startX];
-            if (!pig) return;
-
-            // Свинья едет ТОЛЬКО в сторону морды
-            if (pig.dir !== dirIdx) {
-                pig.element.classList.add('blocked');
-                pig.contentElement.classList.add('error'); // Красная подсветка
-                setTimeout(() => {
-                    pig.element.classList.remove('blocked');
-                    pig.contentElement.classList.remove('error');
-                }, 300);
-                return;
-            }
-
-            const dir = DIRS[dirIdx];
-            let endX = startX, endY = startY;
-            let checkX = startX + dir.dx, checkY = startY + dir.dy;
-
-            // Проверяем путь до края
-            while (checkX >= 0 && checkX < gridSize && checkY >= 0 && checkY < gridSize) {
-                if (grid[checkY][checkX] !== null) break; // Встретили препятствие
-                endX = checkX; endY = checkY;
-                checkX += dir.dx; checkY += dir.dy;
-            }
-
-            // Если не сдвинулась
-            if (endX === startX && endY === startY) {
-                pig.element.classList.add('blocked');
-                pig.contentElement.classList.add('error');
-                setTimeout(() => {
-                    pig.element.classList.remove('blocked');
-                    pig.contentElement.classList.remove('error');
-                }, 300);
-                return;
-            }
-
-            isAnimating = true;
-            grid[startY][startX] = null;
-            
-            // Если доехала до края - выезжает
-            let isEscaping = false;
-            if (dir.dx === 1 && endX === gridSize - 1) isEscaping = true;
-            if (dir.dx === -1 && endX === 0) isEscaping = true;
-            if (dir.dy === 1 && endY === gridSize - 1) isEscaping = true;
-            if (dir.dy === -1 && endY === 0) isEscaping = true;
-
-            if (isEscaping) {
-                let targetLeft = (endX + dir.dx * 1.5) * cellSize;
-                let targetTop = (endY + dir.dy * 1.5) * cellSize;
-                pig.element.style.transition = 'all 0.4s ease-in';
-                pig.element.style.left = targetLeft + 'px';
-                pig.element.style.top = targetTop + 'px';
-                pig.element.style.opacity = '0';
-
-                setTimeout(() => {
-                    pig.element.remove();
-                    pigsLeft--;
-                    document.getElementById('pigCount').innerText = pigsLeft;
-                    isAnimating = false;
-                    checkWinCondition();
-                }, 400);
-                return;
-            }
-
-            grid[endY][endX] = pig;
-            pig.x = endX; pig.y = endY;
-            pig.element.style.left = (endX * cellSize) + 'px';
-            pig.element.style.top = (endY * cellSize) + 'px';
-            setTimeout(() => { isAnimating = false; }, 250); 
-        }
-
-        function checkWinCondition() {
-            if (pigsLeft <= 0) document.getElementById('winScreen').classList.add('active');
-        }
-
-        function nextLevel() { currentLevel++; startLevel(); }
-
         window.addEventListener('resize', () => {
             if (document.getElementById('gameScreen').classList.contains('active')) {
                 let penWidth = Math.min(window.innerWidth * 0.95, 450);
                 penElement.style.width = penWidth + 'px';
                 penElement.style.height = penWidth + 'px';
-                cellSize = penWidth / gridSize;
-                renderGrid();
+                cellSize = penWidth / GRID_SIZE;
+                // При ресайзе лучше перегенерировать уровень, чтобы не ломать координаты
+                startLevel(); 
             }
         });
     </script>
